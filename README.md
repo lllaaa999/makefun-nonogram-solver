@@ -8,6 +8,12 @@ A deterministic, zero-dependency Node.js 22 nonogram solver built for the make.f
 - **MiniSat-style CDCL**: Two-watched literals with blocking literals, 1-UIP conflict analysis with clause minimization, VSIDS variable ordering, phase saving, Luby restarts, and LBD-based clause database reduction with in-place garbage collection.
 - **Bounded Memory & Deterministic Budget**: Enforces a hard soft-cap on learnt clause storage (`LEARNT_SOFT`) to prevent memory exhaustion, and allocates work budgets strictly by deterministic work units (watch traversals) sorted by puzzle area—never reading wall clock or PRNGs.
 
+## Practice Set Results
+
+Verified with `node --max-old-space-size=384 main.ts` (two consecutive runs, byte-identical outputs, exit code 0):
+- **Solved**: 6 / 10 (`i001`–`i006` solved; `i007`–`i010` 60–69 grids hit the deterministic budget)
+- **Wall time**: 32.54s / 32.79s (budgeted at `GLOBAL_BUDGET = 2.8e8` work units for safe margin inside the 60s sandbox wall)
+
 ## Running
 
 ```bash
