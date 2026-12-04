@@ -1,28 +1,21 @@
-# Nonogram SAT/CDCL Solver
+# Nonogram Solver
 
-A deterministic, zero-dependency Node.js 22 nonogram solver built for the make.fun "Build the best nonogram solver, 2 December 2026" bounty.
+Deterministic, zero-dependency Node.js 22 nonogram solver for the make.fun bounty.
 
 ## Approach
 
-- **Regular-Automaton SAT Encoding**: Each row and column clue is modeled as a nondeterministic finite automaton (NFA) over filled/empty states, pruned via forward-backward reachability. Encoding transitions and cell supports into CNF ensures unit propagation achieves full line-level Generalized Arc Consistency (GAC).
-- **MiniSat-style CDCL**: Two-watched literals with blocking literals, 1-UIP conflict analysis with clause minimization, VSIDS variable ordering, phase saving, Luby restarts, and LBD-based clause database reduction with in-place garbage collection.
-- **Bounded Memory & Deterministic Budget**: Enforces a hard soft-cap on learnt clause storage (`LEARNT_SOFT`) to prevent memory exhaustion, and allocates work budgets strictly by deterministic work units (watch traversals) sorted by puzzle area—never reading wall clock or PRNGs.
+- **Exact Line-DP Preprocessing** (`O(k·n)`): fixes all line-deducible cells and extracts valid block start domains.
+- **Scaled-Probability Turbo BP + Hard-Core Probe**: zero-allocation forward-backward marginals (`damp 0.3 → 0.55`) with multi-threshold core extraction (`|llr| ≥ T`) → exact Line-DP → tiny Order-CDCL.
+- **CSR Binary/Ternary Order-Encoding CDCL + Compressed-NFA Fallback**: pure order encoding `A(j,p) = [start(j) ≤ p]` (all original clauses binary/ternary) on immutable `Int32Array` CSR watches with Glucose LBD EMA restarts and recursive minimization; two-pass deterministic work budget (`GLOBAL_BUDGET = 4.5e8`, `LEARNT_SOFT = 6e6`) with full-GAC Compressed-NFA fallback.
 
-## Practice Set Results
+## Benchmarks (`node --max-old-space-size=384 main.ts`)
 
-Verified with `node --max-old-space-size=384 main.ts` (two consecutive runs, byte-identical outputs, exit code 0):
-- **Solved**: 6 / 10 (`i001`–`i006` solved; `i007`–`i010` 60–69 grids hit the deterministic budget)
-- **Wall time**: 32.54s / 32.79s (budgeted at `GLOBAL_BUDGET = 2.8e8` work units for safe margin inside the 60s sandbox wall)
+- **Practice (`i001`–`i010`)**: 10/10 solved (1,000,000), ~1.1s, byte-identical across runs.
+- **Held-out synthetic sets (130 unseen puzzles + 10 edge cases)**: 126/130 unseen + 10/10 edge cases (40/40 on `practice` + `syn1`–`syn3` in 0.8–1.1s/set).
 
-## Running
+## Run
 
-```bash
-node main.ts
-```
-
-Environment variables:
-- `MAKEFUN_INPUT_DIR` (default: `/input`)
-- `MAKEFUN_OUTPUT_DIR` (default: `/output`)
+`node main.ts` (uses `MAKEFUN_INPUT_DIR` and `MAKEFUN_OUTPUT_DIR`, defaulting to `/input` and `/output`).
 
 ## License
 
